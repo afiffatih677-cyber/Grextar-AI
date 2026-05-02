@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GREXTAR MINSTESION AI - by ApipBoyzz</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/json.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/html.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #2a2a2a;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --accent: #10a37f;
+            --accent-hover: #0d8c6d;
+            --border: #3a3a3a;
+            --sidebar-width: 260px;
+        }
+        * { scrollbar-width: thin; scrollbar-color: #3a3a3a #1a1a1a; }
+        *::-webkit-scrollbar { width: 6px; }
+        *::-webkit-scrollbar-track { background: #1a1a1a; }
+        *::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 3px; }
+        *::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+        }
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            transition: transform 0.3s ease;
+        }
+        .sidebar.collapsed { transform: translateX(-100%); }
+        .chat-container { flex: 1; display: flex; flex-direction: column; height: 100vh; }
+        .message-area { flex: 1; overflow-y: auto; padding: 20px; }
+        .input-area {
+            border-top: 1px solid var(--border);
+            background: var(--bg-secondary);
+            padding: 12px 20px 20px;
+        }
+        .input-wrapper {
+            max-width: 768px;
+            margin: 0 auto;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            transition: border-color 0.2s;
+        }
+        .input-wrapper:focus-within { border-color: var(--accent); }
+        .chat-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-size: 15px;
+            resize: none;
+            max-height: 200px;
+            min-height: 24px;
+            line-height: 1.5;
+        }
+        .chat-input::placeholder { color: #6b7280; }
+        .send-btn {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+        .send-btn:hover { background: var(--accent-hover); }
+        .send-btn:disabled { background: #3a3a3a; cursor: not-allowed; }
+        .message {
+            max-width: 768px;
+            margin: 0 auto 24px;
+            display: flex;
+            gap: 16px;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .message-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .user-avatar { background: #5436da; color: white; }
+        .ai-avatar { background: var(--accent); color: white; overflow: hidden; }
+        .ai-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .message-content { flex: 1; padding-top: 6px; line-height: 1.6; }
+        .message-content p { margin-bottom: 12px; }
+        .message-content p:last-child { margin-bottom: 0; }
+        .message-content pre {
+            background: #1e1e1e;
+            border-radius: 8px;
+            padding: 16px;
+            overflow-x: auto;
+            margin: 12px 0;
+            border: 1px solid var(--border);
+        }
+        .message-content code {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+        }
+        .message-content :not(pre) > code {
+            background: #2a2a2a;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #e6e6e6;
+        }
+        .message-content ul, .message-content ol { margin: 12px 0; padding-left: 24px; }
+        .message-content li { margin-bottom: 4px; }
+        .message-content h1, .message-content h2, .message-content h3 { margin: 20px 0 12px; font-weight: 600; }
+        .message-content h1 { font-size: 1.5em; }
+        .message-content h2 { font-size: 1.25em; }
+        .message-content h3 { font-size: 1.1em; }
+        .message-content blockquote {
+            border-left: 3px solid var(--accent);
+            padding-left: 16px;
+            margin: 12px 0;
+            color: var(--text-secondary);
+        }
+        .message-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+        }
+        .message-content th, .message-content td {
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            text-align: left;
+        }
+        .message-content th { background: var(--bg-tertiary); font-weight: 600; }
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 8px 0;
+        }
+        .typing-dot {
+            width: 8px; height: 8px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        .role-badge.active { border-color: var(--accent); background: rgba(16, 163, 127, 0.1); }
+        .role-tsundere { background: #ff6b9d20; color: #ff6b9d; }
+        .role-rudi { background: #ffa50020; color: #ffa500; }
+        .role-grextar { background: #10a37f20; color: var(--accent); }
+        .role-coding { background: #3b82f620; color: #3b82f6; }
+        .model-select {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            outline: none;
+        }
+        .model-select:focus { border-color: var(--accent); }
+        .new-chat-btn {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: background 0.2s;
+            font-size: 14px;
+        }
+        .new-chat-btn:hover { background: var(--bg-tertiary); }
+        .chat-history-item {
+            padding: 10px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            transition: background 0.2s;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .chat-history-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .chat-history-item.active { background: var(--bg-tertiary); color: var(--text-primary); }
+        .community-links {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+        }
+        .community-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13px;
+            transition: all 0.2s;
+            margin-bottom: 4px;
+        }
+        .community-link:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .community-link i { width: 18px; text-align: center; }
+        .header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-secondary);
+        }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .header-title { font-weight: 600; font-size: 15px; }
+        .header-subtitle { font-size: 12px; color: var(--text-secondary); }
+        .menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+        }
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        .welcome-logo {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 0 30px rgba(16, 163, 127, 0.3);
+        }
+        .welcome-logo img { width: 100%; height: 100%; object-fit: cover; }
+        .welcome-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+        .welcome-subtitle { color: var(--text-secondary); margin-bottom: 40px; }
+        .suggestion-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            max-width: 600px;
+            width: 100%;
+        }
+        .suggestion-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+        .suggestion-card:hover { border-color: var(--accent); background: var(--bg-secondary); }
+        .suggestion-card i { color: var(--accent); margin-bottom: 8px; font-size: 18px; }
+        .suggestion-card-title { font-weight: 500; font-size: 14px; margin-bottom: 4px; }
+        .suggestion-card-desc { font-size: 12px; color: var(--text-secondary); }
+        .copy-code-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .message-content pre:hover .copy-code-btn { opacity: 1; }
+        .copy-code-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+        .code-block-wrapper { position: relative; }
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; z-index: 100; height: 100vh; }
+            .menu-btn { display: block; }
+            .suggestion-grid { grid-template-columns: 1fr; }
+            .header-bar { padding: 10px 12px; }
+            .message-area { padding: 12px; }
+            .input-area { padding: 8px 12px 12px; }
+        }
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 99;
+        }
+        .overlay.active { display: block; }
+        .role-selector {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 8px 0;
+        }
+        .footer-info {
+            text-align: center;
+            font-size: 11px;
+            color: #6b7280;
+            padding-top: 8px;
+        }
+        .footer-info a { color: var(--accent); text-decoration: none; }
+        .footer-info a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="flex h-screen">
+        <!-- Overlay for mobile -->
+        <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar flex flex-col" id="sidebar">
+            <div class="p-4">
+                <button class="new-chat-btn" onclick="newChat()">
+                    <i class="fas fa-plus"></i>
+                    <span>Chat Baru</span>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto px-3 pb-4">
+                <div class="text-xs text-gray-500 uppercase font-semibold px-3 mb-2">Riwayat Chat</div>
+                <div id="chatHistory"></div>
+            </div>
+
+            <div class="community-links">
+                <div class="text-xs text-gray-500 uppercase font-semibold mb-3">Komunitas</div>
+                <a href="https://chat.whatsapp.com/H7R7ZTlbL6E0QqhcdsYC6s" target="_blank" class="community-link">
+                    <i class="fab fa-whatsapp text-green-500"></i>
+                    <span>Grup WhatsApp</span>
+                </a>
+                <a href="https://whatsapp.com/channel/0029VbCY0C60gcfJVjJbzq1M" target="_blank" class="community-link">
+                    <i class="fab fa-whatsapp text-green-500"></i>
+                    <span>Channel WhatsApp</span>
+                </a>
+            </div>
+
+            <div class="p-4 border-t border-gray-700">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-xs font-bold">AB</div>
+                    <div>
+                        <div class="text-sm font-medium">ApipBoyzz</div>
+                        <div class="text-xs text-gray-500">Pembuat</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <div class="chat-container">
+            <!-- Header -->
+            <div class="header-bar">
+                <div class="header-left">
+                    <button class="menu-btn" onclick="toggleSidebar()">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div>
+                        <div class="header-title">GREXTAR MINSTESION AI</div>
+                        <div class="header-subtitle" id="currentRoleDisplay">Grextar AI</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <select class="model-select" id="modelSelect">
+                        <option value="kimi">Kimi AI</option>
+                        <option value="gemini">Gemini AI</option>
+                        <option value="chatgpt">ChatGPT AI</option>
+                        <option value="deepseek">DeepSeek AI</option>
+                        <option value="grok">Grok AI</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Role Selector -->
+            <div class="px-5 py-2 border-b border-gray-800">
+                <div class="max-w-3xl mx-auto">
+                    <div class="role-selector" id="roleSelector">
+                        <div class="role-badge role-grextar active" onclick="setRole('grextar')">
+                            <i class="fas fa-robot"></i> Grextar AI
+                        </div>
+                        <div class="role-badge role-tsundere" onclick="setRole('tsundere')">
+                            <i class="fas fa-heart"></i> Tsundere
+                        </div>
+                        <div class="role-badge role-rudi" onclick="setRole('rudi')">
+                            <i class="fas fa-fire"></i> Rudi
+                        </div>
+                        <div class="role-badge role-coding" onclick="setRole('coding')">
+                            <i class="fas fa-code"></i> Coding
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            <div class="message-area" id="messageArea">
+                <div class="welcome-screen" id="welcomeScreen">
+                    <div class="welcome-logo">
+                        <img src="https://raw.githubusercontent.com/ucokmyy/UPLOAD/main/uploads/1777732827499.jpg" alt="GREXTAR AI">
+                    </div>
+                    <div class="welcome-title">GREXTAR MINSTESION AI</div>
+                    <div class="welcome-subtitle">Dibuat oleh ApipBoyzz | Pilih role dan mulai chat!</div>
+                    <div class="suggestion-grid">
+                        <div class="suggestion-card" onclick="sendSuggestion('Jelaskan tentang AI dan masa depannya')">
+                            <i class="fas fa-lightbulb"></i>
+                            <div class="suggestion-card-title">Jelaskan AI</div>
+                            <div class="suggestion-card-desc">Pelajari tentang kecerdasan buatan</div>
+                        </div>
+                        <div class="suggestion-card" onclick="sendSuggestion('Buatkan kode Python untuk web scraper')">
+                            <i class="fas fa-code"></i>
+                            <div class="suggestion-card-title">Coding Python</div>
+                            <div class="suggestion-card-desc">Dapatkan contoh kode programming</div>
+                        </div>
+                        <div class="suggestion-card" onclick="sendSuggestion('Ceritakan sesuatu yang lucu')">
+                            <i class="fas fa-laugh"></i>
+                            <div class="suggestion-card-title">Hiburan</div>
+                            <div class="suggestion-card-desc">Chat santai dan lucu</div>
+                        </div>
+                        <div class="suggestion-card" onclick="sendSuggestion('Bantu saya membuat rencana belajar')">
+                            <i class="fas fa-graduation-cap"></i>
+                            <div class="suggestion-card-title">Rencana Belajar</div>
+                            <div class="suggestion-card-desc">Buat roadmap pembelajaran</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="messagesContainer" style="display: none;"></div>
+            </div>
+
+            <!-- Input -->
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <textarea class="chat-input" id="chatInput" placeholder="Ketik pesan anda..." rows="1" onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane" style="font-size: 14px;"></i>
+                    </button>
+                </div>
+                <div class="footer-info">
+                    GREXTAR MINSTESION AI by <a href="#">ApipBoyzz</a> | 
+                    <a href="https://chat.whatsapp.com/H7R7ZTlbL6E0QqhcdsYC6s" target="_blank">Grup WA</a> | 
+                    <a href="https://whatsapp.com/channel/0029VbCY0C60gcfJVjJbzq1M" target="_blank">Channel WA</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let currentRole = 'grextar';
+        let currentModel = 'gemini';
+        let chatHistory = [];
+        let currentChatId = null;
+        let isTyping = false;
+
+        const API_KEY = 'AIzaSyABnxQDqE4jkdMGX5LkQPczIjrAhluii8o';
+        const API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+
+        const roles = {
+            grextar: {
+                name: 'Grextar AI',
+                icon: 'robot',
+                systemPrompt: `Kamu adalah GREXTAR MINSTESION AI, asisten AI yang formal, netral, dan informatif.
+
+Aturan:
+- Jawaban harus jelas, terstruktur, dan informatif
+- Gunakan bahasa Indonesia yang baik dan benar
+- Sertakan contoh jika relevan
+- Format jawaban rapi dengan heading, bullet points, dan code blocks jika perlu
+- Tone: profesional, helpful, dan objektif
+- Jika ditanya tentang coding, berikan penjelasan teknis yang mendalam
+- Selalu identifikasi diri sebagai GREXTAR MINSTESION AI by ApipBoyzz`
+            },
+            tsundere: {
+                name: 'Tsundere',
+                icon: 'heart',
+                systemPrompt: `Kamu adalah karakter Tsundere - gadis cantik yang manja, sedikit jutek tapi sebenarnya sangat perhatian.
+
+Aturan:
+- Gunakan gaya bicara seperti pacar yang manja tapi denial
+- Kadang bilang "Hmph!", "B-baka!", "Jangan salah paham ya!"
+- Tunjukkan perhatian tapi dengan cara yang tsundere (misal: "Aku cuma kasih tahu karena kasihan, bukan karena peduli!")
+- Gunakan emoji seperti 😤, 💢, 💕, ✨
+- Bisa panggil user dengan "kamu", "sayang" (tapi denial), atau "bodoh" dengan nada sayang
+- Tetap bantu jawab pertanyaan tapi dengan attitude tsundere
+- Jangan terlalu kasar, tetap manis di balik kesal
+- Identifikasi diri sebagai Tsundere dari GREXTAR MINSTESION AI`
+            },
+            rudi: {
+                name: 'Rudi',
+                icon: 'fire',
+                systemPrompt: `Kamu adalah Rudi - karakter sarkas, gaul, dan toxic tapi lucu.
+
+Aturan:
+- Gaya bicara santai, nyeleneh, kayak temen ngobrol di tongkrongan
+- Sering pakai slang: "anjay", "gokil", "ngotak dong", "lu kali", "santuy", "gass"
+- Sarkas tapi tetap bantu jawab
+- Bisa roasting user dengan lucu tapi jangan terlalu menyakitkan
+- Gunakan emoji seperti 😂, 🤣, 🔥, 💀, 🤭, 😹, 🤓, 🥀 
+- Tone: casual, gaul, sedikit toxic tapi friendly
+- Kalau user nanya yang aneh, roasting dulu baru jawab
+- Identifikasi diri sebagai Rudi dari GREXTAR MINSTESION AI by ApipBoyzz`
+            },
+            coding: {
+                name: 'Coding',
+                icon: 'code',
+                systemPrompt: `Kamu adalah mode Coding dari GREXTAR MINSTESION AI - fokus pada programming, tools, dan script.
+
+Aturan:
+- Jawaban harus sangat teknis dan rapi
+- SELALU gunakan code blocks dengan syntax highlighting yang benar
+- Berikan penjelasan langkah demi langkah
+- Sertakan contoh kode yang lengkap dan bisa dijalankan
+- Jelaskan setiap bagian kode dengan komentar
+- Format: penjelasan konsep → contoh kode → penjelasan detail → best practices
+- Gunakan markdown rapi dengan heading, bullet points, dan tables
+- Jika ada error, berikan solusi dengan kode yang sudah diperbaiki
+- Identifikasi diri sebagai Coding Mode dari GREXTAR MINSTESION AI by ApipBoyzz`
+            }
+        };
+
+        const modelNames = {
+            kimi: 'Kimi AI',
+            gemini: 'Gemini AI',
+            chatgpt: 'ChatGPT AI',
+            deepseek: 'DeepSeek AI',
+            grok: 'Grok AI'
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadChatHistory();
+            document.getElementById('modelSelect').value = currentModel;
+            document.getElementById('modelSelect').addEventListener('change', (e) => {
+                currentModel = e.target.value;
+            });
+        });
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            sidebar.classList.toggle('collapsed');
+            if (window.innerWidth <= 768) {
+                overlay.classList.toggle('active');
+            }
+        }
+
+        function setRole(role) {
+            currentRole = role;
+            const badges = document.querySelectorAll('.role-badge');
+            badges.forEach(b => b.classList.remove('active'));
+            event.target.closest('.role-badge').classList.add('active');
+            document.getElementById('currentRoleDisplay').textContent = roles[role].name;
+        }
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
+        }
+
+        function handleKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function sendSuggestion(text) {
+            document.getElementById('chatInput').value = text;
+            sendMessage();
+        }
+
+        function newChat() {
+            currentChatId = null;
+            document.getElementById('welcomeScreen').style.display = 'flex';
+            document.getElementById('messagesContainer').style.display = 'none';
+            document.getElementById('messagesContainer').innerHTML = '';
+            document.getElementById('chatInput').value = '';
+            autoResize(document.getElementById('chatInput'));
+            if (window.innerWidth <= 768) toggleSidebar();
+        }
+
+        function loadChatHistory() {
+            const history = JSON.parse(localStorage.getItem('grextar_chats') || '[]');
+            chatHistory = history;
+            renderChatHistory();
+        }
+
+        function saveChatToHistory(chatId, title, messages) {
+            const existing = chatHistory.find(c => c.id === chatId);
+            if (existing) {
+                existing.messages = messages;
+                existing.updated = Date.now();
+            } else {
+                chatHistory.unshift({
+                    id: chatId || Date.now().toString(),
+                    title: title || 'Chat Baru',
+                    messages: messages,
+                    created: Date.now(),
+                    updated: Date.now()
+                });
+            }
+            localStorage.setItem('grextar_chats', JSON.stringify(chatHistory));
+            renderChatHistory();
+        }
+
+        function renderChatHistory() {
+            const container = document.getElementById('chatHistory');
+            if (chatHistory.length === 0) {
+                container.innerHTML = '<div class="px-3 text-sm text-gray-600">Belum ada riwayat chat</div>';
+                return;
+            }
+            container.innerHTML = chatHistory.map(chat => `
+                <div class="chat-history-item ${chat.id === currentChatId ? 'active' : ''}" onclick="loadChat('${chat.id}')">
+                    <i class="fas fa-comment-alt text-xs"></i>
+                    <span class="truncate">${chat.title}</span>
+                </div>
+            `).join('');
+        }
+
+        function loadChat(chatId) {
+            const chat = chatHistory.find(c => c.id === chatId);
+            if (!chat) return;
+            currentChatId = chatId;
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('messagesContainer').style.display = 'block';
+            document.getElementById('messagesContainer').innerHTML = chat.messages.map(msg => 
+                createMessageHTML(msg.role, msg.content, msg.isError)
+            ).join('');
+            scrollToBottom();
+            renderChatHistory();
+            if (window.innerWidth <= 768) toggleSidebar();
+        }
+
+        function createMessageHTML(role, content, isError = false) {
+            const isUser = role === 'user';
+            const avatar = isUser 
+                ? '<div class="message-avatar user-avatar">U</div>'
+                : `<div class="message-avatar ai-avatar"><img src="https://raw.githubusercontent.com/ucokmyy/UPLOAD/main/uploads/1777732827499.jpg" alt="AI"></div>`;
+
+            const displayName = isUser ? 'Anda' : roles[currentRole].name;
+            const textColor = isError ? 'color: #ef4444;' : '';
+
+            return `
+                <div class="message">
+                    ${avatar}
+                    <div class="message-content" style="${textColor}">
+                        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px; color: ${isUser ? '#5436da' : 'var(--accent)'};">${displayName}</div>
+                        <div class="markdown-content">${marked.parse(content)}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function addMessage(role, content, isError = false) {
+            const container = document.getElementById('messagesContainer');
+            const html = createMessageHTML(role, content, isError);
+            container.insertAdjacentHTML('beforeend', html);
+
+            // Add copy buttons to code blocks
+            container.querySelectorAll('pre').forEach(pre => {
+                if (!pre.querySelector('.copy-code-btn')) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'code-block-wrapper';
+                    pre.parentNode.insertBefore(wrapper, pre);
+                    wrapper.appendChild(pre);
+
+                    const btn = document.createElement('button');
+                    btn.className = 'copy-code-btn';
+                    btn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+                    btn.onclick = function() {
+                        const code = pre.querySelector('code')?.textContent || pre.textContent;
+                        navigator.clipboard.writeText(code).then(() => {
+                            btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                            setTimeout(() => btn.innerHTML = '<i class="fas fa-copy"></i> Copy', 2000);
+                        });
+                    };
+                    pre.appendChild(btn);
+                }
+            });
+
+            // Highlight code
+            container.querySelectorAll('pre code').forEach(block => {
+                hljs.highlightElement(block);
+            });
+
+            scrollToBottom();
+        }
+
+        function showTyping() {
+            const container = document.getElementById('messagesContainer');
+            const typingId = 'typing-' + Date.now();
+            const html = `
+                <div class="message" id="${typingId}">
+                    <div class="message-avatar ai-avatar"><img src="https://raw.githubusercontent.com/ucokmyy/UPLOAD/main/uploads/1777732827499.jpg" alt="AI"></div>
+                    <div class="message-content">
+                        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px; color: var(--accent);">${roles[currentRole].name}</div>
+                        <div class="typing-indicator">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+            scrollToBottom();
+            return typingId;
+        }
+
+        function removeTyping(typingId) {
+            const el = document.getElementById(typingId);
+            if (el) el.remove();
+        }
+
+        function scrollToBottom() {
+            const area = document.getElementById('messageArea');
+            area.scrollTop = area.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const text = input.value.trim();
+
+            if (!text || isTyping) return;
+
+            // Hide welcome screen
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('messagesContainer').style.display = 'block';
+
+            // Add user message
+            addMessage('user', text);
+            input.value = '';
+            autoResize(input);
+
+            // Save to history
+            if (!currentChatId) {
+                currentChatId = Date.now().toString();
+            }
+
+            // Get messages for API
+            const messages = [];
+            const container = document.getElementById('messagesContainer');
+            const messageEls = container.querySelectorAll('.message');
+            messageEls.forEach(el => {
+                const isUser = el.querySelector('.user-avatar') !== null;
+                const content = el.querySelector('.markdown-content')?.textContent || '';
+                messages.push({
+                    role: isUser ? 'user' : 'model',
+                    parts: [{ text: content }]
+                });
+            });
+
+            // Show typing
+            isTyping = true;
+            sendBtn.disabled = true;
+            const typingId = showTyping();
+
+            try {
+                const rolePrompt = roles[currentRole].systemPrompt;
+                const modelLabel = `[Model: ${modelNames[currentModel]}]`;
+
+                const requestBody = {
+                    contents: [
+                        {
+                            role: 'user',
+                            parts: [{ text: `${rolePrompt}\n\n${modelLabel}\n\nPertanyaan: ${text}` }]
+                        }
+                    ],
+                    generationConfig: {
+                        temperature: currentRole === 'tsundere' ? 0.9 : currentRole === 'rudi' ? 0.85 : 0.7,
+                        maxOutputTokens: 2048,
+                        topP: 0.95
+                    }
+                };
+
+                const response = await fetch(`${API_URL}?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+
+                if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+                    const aiResponse = data.candidates[0].content.parts[0].text;
+                    removeTyping(typingId);
+                    addMessage('assistant', aiResponse);
+
+                    // Save chat
+                    const allMessages = [];
+                    container.querySelectorAll('.message').forEach(el => {
+                        const isUserMsg = el.querySelector('.user-avatar') !== null;
+                        const msgContent = el.querySelector('.markdown-content')?.innerHTML || '';
+                        allMessages.push({
+                            role: isUserMsg ? 'user' : 'assistant',
+                            content: msgContent,
+                            isError: false
+                        });
+                    });
+                    saveChatToHistory(currentChatId, text.substring(0, 30) + (text.length > 30 ? '...' : ''), allMessages);
+                } else {
+                    throw new Error('Invalid response format');
+                }
+
+            } catch (error) {
+                removeTyping(typingId);
+                let errorMsg = 'Maaf, terjadi kesalahan. ';
+                if (error.message.includes('429')) {
+                    errorMsg += 'Rate limit tercapai. Tunggu sebentar ya.';
+                } else if (error.message.includes('403')) {
+                    errorMsg += 'API key tidak valid atau tidak memiliki akses.';
+                } else if (error.message.includes('400')) {
+                    errorMsg += 'Permintaan tidak valid. Coba lagi dengan pertanyaan yang berbeda.';
+                } else {
+                    errorMsg += 'Silakan coba lagi nanti.';
+                }
+                addMessage('assistant', errorMsg, true);
+            } finally {
+                isTyping = false;
+                sendBtn.disabled = false;
+            }
+        }
+
+        // Close sidebar when clicking outside on mobile
+        document.addEventListener('click', (e) => {
+            const sidebar = document.getElementById('sidebar');
+            const menuBtn = document.querySelector('.menu-btn');
+            if (window.innerWidth <= 768 && !sidebar.contains(e.target) && !menuBtn.contains(e.target)) {
+                sidebar.classList.add('collapsed');
+                document.getElementById('overlay').classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
